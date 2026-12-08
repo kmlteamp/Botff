@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIOM 3D GAME</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #080b14;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+}
+
+#game {
+    width: 100%;
+    height: 100dvh;
+    display: block;
+}
+
+.panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(145deg, #080b14ee, #10182ddd);
+    z-index: 5;
+}
+
+.menu {
+    width: min(88%, 390px);
+    padding: 35px 25px;
+    text-align: center;
+    background: rgba(20,28,48,.88);
+    border: 1px solid #34476c;
+    border-radius: 25px;
+    box-shadow: 0 20px 80px #0009;
+}
+
+h1 {
+    font-size: 32px;
+    letter-spacing: 5px;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg,#65d9ff,#8c91ff);
+    color: transparent;
+    background-clip: text;
+}
+
+.subtitle {
+    color: #8d9db8;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    width: 100%;
+    padding: 17px;
+    margin-top: 12px;
+    border: 1px solid #526b99;
+    border-radius: 13px;
+    color: white;
+    background: linear-gradient(110deg,#263c65,#354e80);
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    transition: .2s;
+}
+
+.btn:active {
+    transform: scale(.96);
+    background: #5479b8;
+}
+
+.btn.primary {
+    background: linear-gradient(110deg,#1679bd,#655de5);
+    border: none;
+}
+
+#hud {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    display: none;
+    justify-content: space-between;
+    pointer-events: none;
+    font-size: 14px;
+    letter-spacing: 1px;
+}
+
+.hudbox {
+    padding: 12px 17px;
+    border: 1px solid #526b99;
+    background: #101a2ddd;
+    border-radius: 12px;
+}
+
+#pause {
+    position: absolute;
+    right: 20px;
+    bottom: 25px;
+    width: 100px;
+    padding: 13px;
+    display: none;
+    border-radius: 12px;
+    border: 1px solid #526b99;
+    background: #192945;
+    color: white;
+}
+
+#gameover {
+    display: none;
+}
+
+small {
+    color: #8191ae;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div class="panel" id="home">
+    <div class="menu">
+        <h1>AXIOM</h1>
+        <div class="subtitle">3D SURVIVAL GAME</div>
+        <button class="btn primary" onclick="startGame()">START GAME</button>
+        <button class="btn" onclick="showHelp()">HOW TO PLAY</button>
+        <button class="btn" onclick="toggleQuality()">GRAPHICS QUALITY</button>
+        <p style="margin-top:25px"><small>VERSION 1.0 • HTML GAME</small></p>
+    </div>
+</div>
+
+<div class="panel" id="help" style="display:none">
+    <div class="menu">
+        <h1>HOW TO PLAY</h1>
+        <p style="color:#aab8d1;line-height:2;margin:20px 0">
+            Di chuyển nhân vật để tránh các khối vật cản.<br>
+            Sống sót càng lâu, điểm số càng cao.<br>
+            Chạm bên trái hoặc bên phải màn hình để di chuyển.
+        </p>
+        <button class="btn primary" onclick="backHome()">BACK</button>
+    </div>
+</div>
+
+<div id="hud">
+    <div class="hudbox">SCORE: <span id="score">0</span></div>
+    <div class="hudbox">BEST: <span id="best">0</span></div>
+</div>
+
+<button id="pause" onclick="pauseGame()">PAUSE</button>
+
+<div class="panel" id="gameover">
+    <div class="menu">
+        <h1>GAME OVER</h1>
+        <p style="margin:20px;color:#9baac5">YOUR SCORE</p>
+        <h1 id="finalScore">0</h1>
+        <button class="btn primary" onclick="startGame()">PLAY AGAIN</button>
+        <button class="btn" onclick="backHome()">MAIN MENU</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+const canvas = document.getElementById("game");
+
+let scene, camera, renderer;
+let player, obstacles = [];
+let score = 0;
+let best = Number(localStorage.getItem("axiomBest") || 0);
+let running = false;
+let paused = false;
+let speed = 0.18;
+let spawnTimer = 0;
+let quality = true;
+let playerTarget = 0;
+
+document.getElementById("best").textContent = best;
+
+function init() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x080d1b);
+    scene.fog = new THREE.Fog(0x080d1b, 10, 65);
+
+    camera = new THREE.PerspectiveCamera(
+        65, innerWidth / innerHeight, 0.1, 100
+    );
+    camera.position.set(0, 5, 9);
+    camera.lookAt(0, 0, -5);
+
+    renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: quality
+    });
+
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+
+    scene.add(new THREE.HemisphereLight(0x9bbaff, 0x101020, 2));
+
+    const light = new THREE.DirectionalLight(0xffffff, 2);
+    light.position.set(4, 8, 5);
+    scene.add(light);
+
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 200),
+        new THREE.MeshStandardMaterial({
+            color: 0x111c32,
+            roughness: .8
+        })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.6;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(100, 60, 0x2875ad, 0x243650);
+    grid.position.y = -0.58;
+    scene.add(grid);
+
+    const geometry = new THREE.BoxGeometry(1, 1.5, 1);
+    const material = new THREE.MeshStandardMaterial({
+        color: 0x36caff,
+        metalness: .6,
+        roughness: .2,
+        emissive: 0x073b66
+    });
+
+    player = new THREE.Mesh(geometry, material);
+    player.position.set(0, .2, 3);
+    scene.add(player);
+
+    for (let i = 0; i < 12; i++) {
+        createObstacle(-i * 8 - 10);
+    }
+
+    animate();
+}
+
+function createObstacle(z) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 1.5, 1.3),
+        new THREE.MeshStandardMaterial({
+            color: 0xff496d,
+            emissive: 0x6c1029,
+            metalness: .3
+        })
+    );
+
+    mesh.position.set(
+        [-2, 0, 2][Math.floor(Math.random() * 3)],
+        .2,
+        z
+    );
+
+    scene.add(mesh);
+    obstacles.push(mesh);
+}
+
+function startGame() {
+    document.getElementById("home").style.display = "none";
+    document.getElementById("help").style.display = "none";
+    document.getElementById("gameover").style.display = "none";
+    document.getElementById("hud").style.display = "flex";
+    document.getElementById("pause").style.display = "block";
+
+    score = 0;
+    speed = .18;
+    spawnTimer = 0;
+    player.position.x = 0;
+    playerTarget = 0;
+
+    obstacles.forEach(o => scene.remove(o));
+    obstacles = [];
+
+    for (let i = 0; i < 12; i++) {
+        createObstacle(-i * 8 - 10);
+    }
+
+    running = true;
+    paused = false;
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    if (running && !paused) {
+        player.position.x +=
+            (playerTarget - player.position.x) * .18;
+
+        player.rotation.z =
+            (player.position.x - playerTarget) * .08;
+
+        obstacles.forEach(o => {
+            o.position.z += speed;
+            o.rotation.y += .012;
+
+            if (
+                Math.abs(o.position.x - player.position.x) < 1.1 &&
+                Math.abs(o.position.z - player.position.z) < 1.1
+            ) {
+                endGame();
+            }
+
+            if (o.position.z > 9) {
+                o.position.z = -75 - Math.random() * 30;
+                o.position.x = [-2, 0, 2][
+                    Math.floor(Math.random() * 3)
+                ];
+
+                score += 10;
+                document.getElementById("score").textContent = score;
+                speed = Math.min(.42, speed + .001);
+            }
+        });
+
+        player.position.y = .2 + Math.sin(Date.now() * .004) * .06;
+    }
+
+    renderer.render(scene, camera);
+}
+
+function endGame() {
+    if (!running) return;
+
+    running = false;
+
+    if (score > best) {
+        best = score;
+        localStorage.setItem("axiomBest", best);
+        document.getElementById("best").textContent = best;
+    }
+
+    document.getElementById("finalScore").textContent = score;
+    document.getElementById("gameover").style.display = "flex";
+    document.getElementById("pause").style.display = "none";
+}
+
+function pauseGame() {
+    if (!running) return;
+    paused = !paused;
+    document.getElementById("pause").textContent =
+        paused ? "RESUME" : "PAUSE";
+}
+
+function showHelp() {
+    document.getElementById("home").style.display = "none";
+    document.getElementById("help").style.display = "flex";
+}
+
+function backHome() {
+    running = false;
+    document.getElementById("help").style.display = "none";
+    document.getElementById("gameover").style.display = "none";
+    document.getElementById("home").style.display = "flex";
+    document.getElementById("hud").style.display = "none";
+    document.getElementById("pause").style.display = "none";
+}
+
+function toggleQuality() {
+    quality = !quality;
+    document.querySelector("#home .btn:last-of-type").textContent =
+        quality ? "GRAPHICS: HIGH" : "GRAPHICS: LOW";
+}
+
+function move(x) {
+    if (!running || paused) return;
+    playerTarget = Math.max(-2, Math.min(2, playerTarget + x));
+}
+
+addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "a") move(-2);
+    if (e.key === "ArrowRight" || e.key === "d") move(2);
+});
+
+addEventListener("touchstart", e => {
+    const x = e.touches[0].clientX;
+    move(x < innerWidth / 2 ? -2 : 2);
+}, { passive: true });
+
+addEventListener("resize", () => {
+    if (!camera || !renderer) return;
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+init();
+</script>
+</body>
+</html>
