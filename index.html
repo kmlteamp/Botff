@@ -3,401 +3,664 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AXIOM 3D GAME</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AXIOM SURVIVAL</title>
+
 <style>
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
 }
 
 body {
-    background: #080b14;
+    background: #080d19;
     color: white;
     font-family: Arial, sans-serif;
     overflow: hidden;
-    user-select: none;
+    touch-action: none;
 }
 
-#game {
-    width: 100%;
-    height: 100dvh;
+canvas {
     display: block;
 }
 
-.panel {
-    position: absolute;
+#menu, #gameOver, #pauseScreen {
+    position: fixed;
     inset: 0;
+    z-index: 10;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: linear-gradient(145deg, #080b14ee, #10182ddd);
-    z-index: 5;
+    background: #080d19ed;
 }
 
-.menu {
-    width: min(88%, 390px);
+#gameOver, #pauseScreen {
+    display: none;
+}
+
+.panel {
+    width: 88%;
+    max-width: 390px;
     padding: 35px 25px;
     text-align: center;
-    background: rgba(20,28,48,.88);
-    border: 1px solid #34476c;
+    border: 1px solid #31517c;
     border-radius: 25px;
-    box-shadow: 0 20px 80px #0009;
+    background: linear-gradient(145deg,#17233b,#0c1425);
+    box-shadow: 0 15px 60px #0009;
 }
 
 h1 {
+    color: #65cfff;
     font-size: 32px;
     letter-spacing: 5px;
-    margin-bottom: 10px;
-    background: linear-gradient(90deg,#65d9ff,#8c91ff);
-    color: transparent;
-    background-clip: text;
+    margin-bottom: 12px;
 }
 
-.subtitle {
-    color: #8d9db8;
-    font-size: 12px;
+.sub {
+    font-size: 11px;
+    color: #8295b5;
     letter-spacing: 3px;
-    margin-bottom: 30px;
+    margin-bottom: 28px;
 }
 
 .btn {
     width: 100%;
     padding: 17px;
     margin-top: 12px;
-    border: 1px solid #526b99;
     border-radius: 13px;
+    border: 1px solid #45638e;
     color: white;
-    background: linear-gradient(110deg,#263c65,#354e80);
+    background: #1d3152;
     font-size: 14px;
     font-weight: bold;
     letter-spacing: 2px;
-    transition: .2s;
 }
 
 .btn:active {
     transform: scale(.96);
-    background: #5479b8;
 }
 
-.btn.primary {
-    background: linear-gradient(110deg,#1679bd,#655de5);
+.primary {
+    background: linear-gradient(110deg,#087fc4,#6659e9);
     border: none;
 }
 
-#hud {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    right: 20px;
-    display: none;
-    justify-content: space-between;
-    pointer-events: none;
-    font-size: 14px;
-    letter-spacing: 1px;
+.result {
+    color: #9fb4d4;
+    margin: 20px 0;
+    line-height: 2;
 }
 
-.hudbox {
-    padding: 12px 17px;
-    border: 1px solid #526b99;
-    background: #101a2ddd;
-    border-radius: 12px;
+#hud {
+    position: fixed;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#timer {
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 49px;
+    font-weight: bold;
+    text-align: center;
+    color: white;
+    text-shadow: 0 0 20px #42baff;
+}
+
+#timerLabel {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: #9eb7dc;
+    margin-top: 5px;
+}
+
+#difficulty {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 11px 22px;
+    border: 1px solid #365b8b;
+    background: #101e35dd;
+    border-radius: 30px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    white-space: nowrap;
 }
 
 #pause {
     position: absolute;
-    right: 20px;
-    bottom: 25px;
-    width: 100px;
-    padding: 13px;
-    display: none;
-    border-radius: 12px;
-    border: 1px solid #526b99;
-    background: #192945;
+    right: 15px;
+    top: 20px;
+    padding: 12px 17px;
+    background: #172b48;
+    border: 1px solid #5276a4;
+    border-radius: 10px;
     color: white;
+    pointer-events: auto;
 }
 
-#gameover {
-    display: none;
+#controls {
+    position: absolute;
+    bottom: 25px;
+    left: 0;
+    right: 0;
+    padding: 0 35px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: auto;
 }
 
-small {
-    color: #8191ae;
+.control {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 2px solid #6dbbff;
+    color: white;
+    background: radial-gradient(circle at 35% 30%,#365f94,#132642);
+    box-shadow: 0 0 20px #168bff66,
+                inset 0 0 15px #4e9eff44;
+    font-size: 25px;
+    font-weight: bold;
+    touch-action: none;
+}
+
+.control.active {
+    transform: scale(.91);
+    background: #2679c7;
+    box-shadow: 0 0 35px #38aaff;
+}
+
+@media(max-height:500px) {
+    .control {
+        width: 65px;
+        height: 65px;
+    }
+    #controls { bottom: 10px; }
 }
 </style>
 </head>
 
 <body>
 
-<canvas id="game"></canvas>
-
-<div class="panel" id="home">
-    <div class="menu">
+<div id="menu">
+    <div class="panel">
         <h1>AXIOM</h1>
-        <div class="subtitle">3D SURVIVAL GAME</div>
-        <button class="btn primary" onclick="startGame()">START GAME</button>
-        <button class="btn" onclick="showHelp()">HOW TO PLAY</button>
-        <button class="btn" onclick="toggleQuality()">GRAPHICS QUALITY</button>
-        <p style="margin-top:25px"><small>VERSION 1.0 • HTML GAME</small></p>
+        <div class="sub">3D SURVIVAL EXPERIENCE</div>
+        <button class="btn primary" onclick="startGame()">PLAY GAME</button>
+        <button class="btn" onclick="changeDifficulty()">CHANGE DIFFICULTY</button>
+        <p class="result">SURVIVE AS LONG AS POSSIBLE</p>
     </div>
 </div>
 
-<div class="panel" id="help" style="display:none">
-    <div class="menu">
-        <h1>HOW TO PLAY</h1>
-        <p style="color:#aab8d1;line-height:2;margin:20px 0">
-            Di chuyển nhân vật để tránh các khối vật cản.<br>
-            Sống sót càng lâu, điểm số càng cao.<br>
-            Chạm bên trái hoặc bên phải màn hình để di chuyển.
-        </p>
-        <button class="btn primary" onclick="backHome()">BACK</button>
+<div id="gameOver">
+    <div class="panel">
+        <h1>GAME OVER</h1>
+        <div class="result">
+            SURVIVAL TIME
+            <h1 id="finalTime">0s</h1>
+            BEST TIME: <span id="bestTime">0s</span>
+        </div>
+        <button class="btn primary" onclick="startGame()">PLAY AGAIN</button>
+        <button class="btn" onclick="backMenu()">MAIN MENU</button>
+    </div>
+</div>
+
+<div id="pauseScreen">
+    <div class="panel">
+        <h1>PAUSED</h1>
+        <button class="btn primary" onclick="resumeGame()">CONTINUE</button>
+        <button class="btn" onclick="backMenu()">MAIN MENU</button>
     </div>
 </div>
 
 <div id="hud">
-    <div class="hudbox">SCORE: <span id="score">0</span></div>
-    <div class="hudbox">BEST: <span id="best">0</span></div>
-</div>
+    <div id="difficulty">NORMAL</div>
+    <button id="pause" onclick="pauseGame()">PAUSE</button>
 
-<button id="pause" onclick="pauseGame()">PAUSE</button>
+    <div id="timer">
+        0.0
+        <div id="timerLabel">SECONDS SURVIVED</div>
+    </div>
 
-<div class="panel" id="gameover">
-    <div class="menu">
-        <h1>GAME OVER</h1>
-        <p style="margin:20px;color:#9baac5">YOUR SCORE</p>
-        <h1 id="finalScore">0</h1>
-        <button class="btn primary" onclick="startGame()">PLAY AGAIN</button>
-        <button class="btn" onclick="backHome()">MAIN MENU</button>
+    <div id="controls">
+        <button class="control" id="left">−</button>
+        <button class="control" id="right">+</button>
     </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
-const canvas = document.getElementById("game");
+const $ = id => document.getElementById(id);
+
+// IMAGE SOURCES
+const IMAGE_ONE =
+"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCNtuA6Ww4z8lIPrcSNl3N7WfERudFZVqA16kprWtonQ&s=10";
+
+const IMAGE_TWO =
+"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQqvNNQxim9XLN00jL2Zshqicxcbh0XX-MzsP_yVyPxQ&s=10";
 
 let scene, camera, renderer;
-let player, obstacles = [];
-let score = 0;
-let best = Number(localStorage.getItem("axiomBest") || 0);
+let player;
+let obstacles = [];
+
 let running = false;
 let paused = false;
-let speed = 0.18;
-let spawnTimer = 0;
-let quality = true;
-let playerTarget = 0;
 
-document.getElementById("best").textContent = best;
+let survival = 0;
+let best = Number(localStorage.getItem("axiom_best") || 0);
 
-function init() {
+let targetLane = 0;
+let speed = 0.20;
+let difficultyMode = 1;
+
+let startTime = 0;
+let lastFrame = 0;
+
+let textures = {};
+let imagesLoaded = false;
+
+// IMAGE LOADER
+
+function loadImages() {
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+
+    let count = 0;
+
+    function complete() {
+        count++;
+        if (count >= 2) imagesLoaded = true;
+    }
+
+    loader.load(IMAGE_ONE, texture => {
+        textures.one = texture;
+        complete();
+    }, undefined, () => {
+        console.warn("Image one unavailable");
+        complete();
+    });
+
+    loader.load(IMAGE_TWO, texture => {
+        textures.two = texture;
+        complete();
+    }, undefined, () => {
+        console.warn("Image two unavailable");
+        complete();
+    });
+}
+
+// THREE JS ENGINE
+
+function init3D() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x080d1b);
-    scene.fog = new THREE.Fog(0x080d1b, 10, 65);
+    scene.background = new THREE.Color(0x080d19);
+    scene.fog = new THREE.Fog(0x080d19, 15, 75);
 
     camera = new THREE.PerspectiveCamera(
-        65, innerWidth / innerHeight, 0.1, 100
+        65, innerWidth / innerHeight, 0.1, 150
     );
-    camera.position.set(0, 5, 9);
+
+    camera.position.set(0, 6, 10);
     camera.lookAt(0, 0, -5);
 
     renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: quality
+        antialias: true,
+        powerPreference: "high-performance"
     });
 
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
 
-    scene.add(new THREE.HemisphereLight(0x9bbaff, 0x101020, 2));
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(
+        0xaacaff, 0x111528, 2
+    ));
 
     const light = new THREE.DirectionalLight(0xffffff, 2);
-    light.position.set(4, 8, 5);
+    light.position.set(5, 10, 5);
     scene.add(light);
 
+    // FLOOR
+
     const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(200, 200),
+        new THREE.PlaneGeometry(30, 150),
         new THREE.MeshStandardMaterial({
-            color: 0x111c32,
-            roughness: .8
+            color: 0x101c30,
+            roughness: .7
         })
     );
+
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.6;
+    floor.position.set(0, -.8, -30);
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(100, 60, 0x2875ad, 0x243650);
-    grid.position.y = -0.58;
+    // ROAD GRID
+
+    const grid = new THREE.GridHelper(
+        30, 30, 0x208bd0, 0x20334e
+    );
+
+    grid.position.set(0, -.78, -25);
+    grid.scale.z = 5;
     scene.add(grid);
 
-    const geometry = new THREE.BoxGeometry(1, 1.5, 1);
-    const material = new THREE.MeshStandardMaterial({
-        color: 0x36caff,
-        metalness: .6,
-        roughness: .2,
-        emissive: 0x073b66
-    });
+    // PLAYER
 
-    player = new THREE.Mesh(geometry, material);
-    player.position.set(0, .2, 3);
+    player = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.2, 1.1),
+        new THREE.MeshStandardMaterial({
+            color: 0x28baff,
+            emissive: 0x07558a,
+            metalness: .6,
+            roughness: .2
+        })
+    );
+
+    player.position.set(0, 0, 3);
     scene.add(player);
 
-    for (let i = 0; i < 12; i++) {
-        createObstacle(-i * 8 - 10);
+    // ROAD WALLS
+
+    for (const x of [-4, 4]) {
+        const wall = new THREE.Mesh(
+            new THREE.BoxGeometry(.15, 1, 150),
+            new THREE.MeshStandardMaterial({
+                color: 0x174c77,
+                emissive: 0x092b49
+            })
+        );
+
+        wall.position.set(x, -.2, -30);
+        scene.add(wall);
     }
 
+    loadImages();
     animate();
 }
 
-function createObstacle(z) {
-    const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.3, 1.5, 1.3),
-        new THREE.MeshStandardMaterial({
-            color: 0xff496d,
-            emissive: 0x6c1029,
-            metalness: .3
-        })
+// CREATE IMAGE OBSTACLE
+
+function createObstacle(z, index) {
+    const material = new THREE.MeshStandardMaterial({
+        color: index % 2 ? 0xffffff : 0xff496b,
+        roughness: .45,
+        metalness: .2
+    });
+
+    // Use image texture when available.
+    if (imagesLoaded) {
+        const texture =
+            index % 2 === 0 ? textures.one : textures.two;
+
+        if (texture) {
+            material.map = texture;
+            material.color.set(0xffffff);
+            material.needsUpdate = true;
+        }
+    }
+
+    const obstacle = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 1.7, .35),
+        material
     );
 
-    mesh.position.set(
-        [-2, 0, 2][Math.floor(Math.random() * 3)],
-        .2,
+    obstacle.position.set(
+        [-2.5, 0, 2.5][Math.floor(Math.random() * 3)],
+        0,
         z
     );
 
-    scene.add(mesh);
-    obstacles.push(mesh);
+    obstacle.userData.passed = false;
+
+    scene.add(obstacle);
+    obstacles.push(obstacle);
 }
 
-function startGame() {
-    document.getElementById("home").style.display = "none";
-    document.getElementById("help").style.display = "none";
-    document.getElementById("gameover").style.display = "none";
-    document.getElementById("hud").style.display = "flex";
-    document.getElementById("pause").style.display = "block";
+// START GAME
 
-    score = 0;
-    speed = .18;
-    spawnTimer = 0;
-    player.position.x = 0;
-    playerTarget = 0;
+function startGame() {
+    $("menu").style.display = "none";
+    $("gameOver").style.display = "none";
+    $("pauseScreen").style.display = "none";
+    $("hud").style.display = "block";
 
     obstacles.forEach(o => scene.remove(o));
     obstacles = [];
 
     for (let i = 0; i < 12; i++) {
-        createObstacle(-i * 8 - 10);
+        createObstacle(-i * 8 - 12, i);
     }
+
+    targetLane = 0;
+    player.position.set(0, 0, 3);
+
+    survival = 0;
+    speed = 0.20;
+
+    startTime = performance.now();
+    lastFrame = 0;
 
     running = true;
     paused = false;
+
+    $("timer").firstChild.textContent = "0.0";
 }
 
-function animate() {
+// MOVEMENT
+
+function moveLeft() {
+    if (!running || paused) return;
+    targetLane = Math.max(-2.5, targetLane - 2.5);
+}
+
+function moveRight() {
+    if (!running || paused) return;
+    targetLane = Math.min(2.5, targetLane + 2.5);
+}
+
+// MOBILE CONTROL
+
+function setupControl(id, callback) {
+    const btn = $(id);
+
+    btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        btn.classList.add("active");
+        callback();
+    });
+
+    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
+        btn.addEventListener(event, () => {
+            btn.classList.remove("active");
+        });
+    });
+}
+
+setupControl("left", moveLeft);
+setupControl("right", moveRight);
+
+// KEYBOARD CONTROL
+
+addEventListener("keydown", e => {
+    if (e.repeat) return;
+
+    if (e.key === "ArrowLeft" || e.key === "a")
+        moveLeft();
+
+    if (e.key === "ArrowRight" || e.key === "d")
+        moveRight();
+});
+
+// DIFFICULTY
+
+function updateDifficulty() {
+    const multiplier = difficultyMode === 0 ? .6 :
+                       difficultyMode === 2 ? 1.5 : 1;
+
+    speed = Math.min(
+        .85,
+        (.20 + survival * .008) * multiplier
+    );
+
+    let level;
+
+    if (survival < 15) level = "EASY";
+    else if (survival < 30) level = "NORMAL";
+    else if (survival < 60) level = "HARD";
+    else if (survival < 100) level = "EXTREME";
+    else level = "INSANE";
+
+    $("difficulty").textContent =
+        level + " • " + Math.round(speed / .20 * 100) + "% SPEED";
+}
+
+function changeDifficulty() {
+    difficultyMode = (difficultyMode + 1) % 3;
+
+    const names = ["EASY", "NORMAL", "HARD"];
+
+    alert("DIFFICULTY: " + names[difficultyMode]);
+}
+
+// COLLISION
+
+function checkCollision(o) {
+    const dx = Math.abs(player.position.x - o.position.x);
+    const dz = Math.abs(player.position.z - o.position.z);
+
+    return dx < 1.25 && dz < .75;
+}
+
+// MAIN LOOP
+
+function animate(timestamp = 0) {
     requestAnimationFrame(animate);
 
+    const delta = Math.min(
+        (timestamp - (lastFrame || timestamp)) / 16.667,
+        2
+    );
+
+    lastFrame = timestamp;
+
     if (running && !paused) {
+        survival = (performance.now() - startTime) / 1000;
+
+        $("timer").firstChild.textContent =
+            survival.toFixed(1);
+
+        updateDifficulty();
+
+        // PLAYER
+
         player.position.x +=
-            (playerTarget - player.position.x) * .18;
+            (targetLane - player.position.x) * .2 * delta;
 
         player.rotation.z =
-            (player.position.x - playerTarget) * .08;
+            (player.position.x - targetLane) * .09;
 
-        obstacles.forEach(o => {
-            o.position.z += speed;
-            o.rotation.y += .012;
+        // OBSTACLES
 
-            if (
-                Math.abs(o.position.x - player.position.x) < 1.1 &&
-                Math.abs(o.position.z - player.position.z) < 1.1
-            ) {
+        for (let i = 0; i < obstacles.length; i++) {
+            const o = obstacles[i];
+
+            o.position.z += speed * delta;
+            o.rotation.y += .012 * delta;
+
+            if (checkCollision(o)) {
                 endGame();
+                break;
             }
 
-            if (o.position.z > 9) {
+            if (o.position.z > 8) {
                 o.position.z = -75 - Math.random() * 30;
-                o.position.x = [-2, 0, 2][
-                    Math.floor(Math.random() * 3)
-                ];
 
-                score += 10;
-                document.getElementById("score").textContent = score;
-                speed = Math.min(.42, speed + .001);
+                o.position.x =
+                    [-2.5, 0, 2.5][
+                        Math.floor(Math.random() * 3)
+                    ];
             }
-        });
+        }
 
-        player.position.y = .2 + Math.sin(Date.now() * .004) * .06;
+        // CAMERA
+
+        camera.position.x +=
+            (player.position.x * .12 - camera.position.x) * .04;
+
+        player.position.y =
+            Math.sin(performance.now() * .004) * .06;
     }
 
     renderer.render(scene, camera);
 }
+
+// GAME OVER
 
 function endGame() {
     if (!running) return;
 
     running = false;
 
-    if (score > best) {
-        best = score;
-        localStorage.setItem("axiomBest", best);
-        document.getElementById("best").textContent = best;
+    if (survival > best) {
+        best = survival;
+        localStorage.setItem("axiom_best", best);
     }
 
-    document.getElementById("finalScore").textContent = score;
-    document.getElementById("gameover").style.display = "flex";
-    document.getElementById("pause").style.display = "none";
+    $("finalTime").textContent = survival.toFixed(1) + "s";
+    $("bestTime").textContent = best.toFixed(1) + "s";
+
+    $("hud").style.display = "none";
+    $("gameOver").style.display = "flex";
 }
+
+// PAUSE
 
 function pauseGame() {
-    if (!running) return;
-    paused = !paused;
-    document.getElementById("pause").textContent =
-        paused ? "RESUME" : "PAUSE";
-}
-
-function showHelp() {
-    document.getElementById("home").style.display = "none";
-    document.getElementById("help").style.display = "flex";
-}
-
-function backHome() {
-    running = false;
-    document.getElementById("help").style.display = "none";
-    document.getElementById("gameover").style.display = "none";
-    document.getElementById("home").style.display = "flex";
-    document.getElementById("hud").style.display = "none";
-    document.getElementById("pause").style.display = "none";
-}
-
-function toggleQuality() {
-    quality = !quality;
-    document.querySelector("#home .btn:last-of-type").textContent =
-        quality ? "GRAPHICS: HIGH" : "GRAPHICS: LOW";
-}
-
-function move(x) {
     if (!running || paused) return;
-    playerTarget = Math.max(-2, Math.min(2, playerTarget + x));
+
+    paused = true;
+    $("pauseScreen").style.display = "flex";
 }
 
-addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft" || e.key === "a") move(-2);
-    if (e.key === "ArrowRight" || e.key === "d") move(2);
-});
+function resumeGame() {
+    paused = false;
+    startTime = performance.now() - survival * 1000;
+    $("pauseScreen").style.display = "none";
+}
 
-addEventListener("touchstart", e => {
-    const x = e.touches[0].clientX;
-    move(x < innerWidth / 2 ? -2 : 2);
-}, { passive: true });
+// MENU
+
+function backMenu() {
+    running = false;
+    paused = false;
+
+    $("hud").style.display = "none";
+    $("gameOver").style.display = "none";
+    $("pauseScreen").style.display = "none";
+    $("menu").style.display = "flex";
+}
+
+// RESIZE
 
 addEventListener("resize", () => {
     if (!camera || !renderer) return;
+
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+
     renderer.setSize(innerWidth, innerHeight);
 });
 
-init();
+init3D();
 </script>
 </body>
 </html>
